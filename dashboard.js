@@ -1,0 +1,6 @@
+const fs=require('fs'),path=require('path'),http=require('http');
+function loadVault(dir){if(!fs.existsSync(dir))return[];return fs.readdirSync(dir).filter(f=>f.endsWith('.json')).sort().map(f=>{try{return{file:f,...JSON.parse(fs.readFileSync(path.join(dir,f),'utf8'))}}catch(e){return{file:f,error:String(e.message)}}})}
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function renderHtml(rows){return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Vault Dashboard</title></head><body><h1>Vault Dashboard</h1><main>${rows.length?rows.map(r=>`<section aria-label="${esc(r.file)}"><h2>${esc(r.filename||r.file)}</h2><p>Register: ${esc(r.register||'—')}</p><p>History: ${(r.histories||[]).length} · Verifications: ${(r.verifications||[]).map(v=>esc(v.status)).join(', ')||'none'}</p>${r.error?`<p role="alert">${esc(r.error)}</p>`:''}</section>`).join(''):'<p>No vault/*.json files yet.</p>'}</main><footer>© All rights reserved to Daniel Godfrey</footer></body></html>`}
+if(require.main===module){const dir=path.join(__dirname,'vault');http.createServer((q,s)=>{s.setHeader('content-type','text/html');s.end(renderHtml(loadVault(dir)))}).listen(process.env.PORT||3000)}
+module.exports={loadVault,renderHtml};
